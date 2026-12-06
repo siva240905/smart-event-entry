@@ -4,8 +4,10 @@ const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const Admin = require("./models/Admin");
 
-// Load Env
-require("dotenv").config();
+// Load Env (Vercel injects environment variables directly)
+if (!process.env.VERCEL) {
+  require("dotenv").config();
+}
 
 const app = express();
 
@@ -16,6 +18,10 @@ app.use(express.json());
 const dbUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/eventDB";
 let connectionPromise = null;
 let adminSeeded = false;
+
+mongoose.connection.on("error", (err) => {
+  console.error("MongoDB Connection Error:", err);
+});
 
 async function seedDefaultAdmin() {
   if (adminSeeded) return;
@@ -87,7 +93,15 @@ app.get(["/", "/_/backend"], (req, res) => {
   res.send("Server Running");
 });
 
-if (!process.env.VERCEL) {
+// Express 5 error handler
+app.use((err, req, res, next) => {
+  console.error("Unhandled Express Error:", err);
+  res.status(err.status || 500).json({
+    message: err.message || "Internal server error"
+  });
+});
+
+if (require.main === module) {
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
