@@ -68,6 +68,10 @@ async function connectDB() {
 // Eagerly connect on startup
 connectDB().catch((err) => console.error("MongoDB Connection Error:", err));
 
+app.get(["/", "/api", "/api/health", "/_/backend"], (req, res) => {
+  res.send("Server Running");
+});
+
 // Ensure DB is connected before handling API requests
 app.use(["/api", "/_/backend/api"], async (req, res, next) => {
   try {
@@ -88,10 +92,6 @@ app.use(
   ["/api/participants", "/_/backend/api/participants"],
   require("./routes/participants")
 );
-
-app.get(["/", "/_/backend"], (req, res) => {
-  res.send("Server Running");
-});
 
 // Express 5 error handler
 app.use((err, req, res, next) => {

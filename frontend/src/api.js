@@ -2,7 +2,7 @@ import axios from "axios";
 
 const defaultBaseURL =
   process.env.NODE_ENV === "production"
-    ? "/_/backend"
+    ? ""
     : "http://localhost:5000";
 
 const API = axios.create({
