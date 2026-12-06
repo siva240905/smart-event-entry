@@ -12,39 +12,86 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Connect DB
+// Connect DB (cached for serverless environments)
 const dbUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/eventDB";
-mongoose.connect(dbUri)
-  .then(async () => {
-    console.log("MongoDB Connected");
-    // Seed default admin
-    try {
-      const adminCount = await Admin.countDocuments();
-      if (adminCount === 0) {
-        const hashedPassword = await bcrypt.hash("admin123", 10);
-        const defaultAdmin = new Admin({
-          username: "admin",
-          password: hashedPassword
-        });
-        await defaultAdmin.save();
-        console.log("Default admin seeded: admin / admin123");
-      }
-    } catch (err) {
-      console.error("Admin seeding error:", err);
-    }
-  })
-  .catch(err => console.error("MongoDB Connection Error:", err));
+let connectionPromise = null;
+let adminSeeded = false;
 
-// Mount Modular Routes
-app.use("/api/auth", require("./routes/auth"));
-app.use("/api/events", require("./routes/events"));
-app.use("/api/participants", require("./routes/participants"));
+async function seedDefaultAdmin() {
+  if (adminSeeded) return;
+  const adminCount = await Admin.countDocuments();
+  if (adminCount === 0) {
+    const hashedPassword = await bcrypt.hash("admin123", 10);
+    const defaultAdmin = new Admin({
+      username: "admin",
+      password: hashedPassword
+    });
+    await defaultAdmin.save();
+    console.log("Default admin seeded: admin / admin123");
+  }
+  adminSeeded = true;
+}
 
-app.get("/", (req, res) => {
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    await seedDefaultAdmin();
+    return mongoose.connection;
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(dbUri, { serverSelectionTimeoutMS: 5000 })
+      .then(async (conn) => {
+        console.log("MongoDB Connected");
+        try {
+          await seedDefaultAdmin();
+        } catch (err) {
+          console.error("Admin seeding error:", err);
+        }
+        return conn;
+      })
+      .catch((err) => {
+        connectionPromise = null;
+        throw err;
+      });
+  }
+
+  return connectionPromise;
+}
+
+// Eagerly connect on startup
+connectDB().catch((err) => console.error("MongoDB Connection Error:", err));
+
+// Ensure DB is connected before handling API requests
+app.use(["/api", "/_/backend/api"], async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("MongoDB Connection Error:", err);
+    res.status(500).json({
+      message: "Database connection failed. Ensure MONGODB_URI is configured."
+    });
+  }
+});
+
+// Mount Modular Routes (support both root and /_/backend prefix)
+app.use(["/api/auth", "/_/backend/api/auth"], require("./routes/auth"));
+app.use(["/api/events", "/_/backend/api/events"], require("./routes/events"));
+app.use(
+  ["/api/participants", "/_/backend/api/participants"],
+  require("./routes/participants")
+);
+
+app.get(["/", "/_/backend"], (req, res) => {
   res.send("Server Running");
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
