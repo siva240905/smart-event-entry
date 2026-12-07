@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
@@ -31,6 +32,7 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!form.name || !form.email || !form.college || !form.eventId) {
       setErrorMsg("Please fill in all fields");
       return;
@@ -42,13 +44,17 @@ function Register() {
 
     try {
       const res = await API.post("/api/participants/register", form);
+
       setQrId(res.data.qrId);
       setSuccessMsg("Registration successful! Your pass is generated below.");
+
     } catch (error) {
       console.error(error);
+
       setErrorMsg(
         error.response?.data?.error || "Error registering. Please try again."
       );
+
     } finally {
       setLoading(false);
     }
@@ -59,7 +65,7 @@ function Register() {
       QRCode.toCanvas(
         document.getElementById("qrCanvas"),
         qrId,
-        { 
+        {
           width: 180,
           margin: 1,
           color: {
@@ -76,20 +82,27 @@ function Register() {
 
   const downloadPDF = async () => {
     setPdfLoading(true);
+
     try {
       const input = document.getElementById("teamPass");
+
       const canvas = await html2canvas(input, {
-        scale: 2, 
+        scale: 2,
         useCORS: true
       });
+
       const imgData = canvas.toDataURL("image/png");
 
       const pdf = new jsPDF("landscape", "pt", "a4");
+
       pdf.addImage(imgData, "PNG", 21, 97, 800, 400);
+
       pdf.save(`Pass_${form.name.replace(/\s+/g, "_")}.pdf`);
+
     } catch (error) {
       console.error("PDF generation failed:", error);
       alert("Failed to download PDF Pass. Please try again.");
+
     } finally {
       setPdfLoading(false);
     }
@@ -108,37 +121,59 @@ function Register() {
         }
 
         .reg-card {
-          background: rgba(18, 18, 18, 0.75) !important;
+          background: rgba(18, 18, 18, 0.8) !important;
           backdrop-filter: blur(12px);
           border: 1px solid rgba(255, 255, 255, 0.08) !important;
-          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
           border-radius: 16px;
           color: white;
           width: 100%;
           max-width: 600px;
         }
 
-        .reg-input, .reg-select {
-          background: rgba(255, 255, 255, 0.05) !important;
-          border: 1px solid rgba(255, 255, 255, 0.1) !important;
-          color: white !important;
+        /* Input and Select Styling */
+        .reg-input,
+        .reg-select {
+          background: rgba(255, 255, 255, 0.07) !important;
+          border: 1px solid rgba(255, 255, 255, 0.15) !important;
+          color: #ffffff !important;
           border-radius: 8px !important;
           padding: 12px !important;
           transition: all 0.3s ease;
         }
 
-        .reg-input:focus, .reg-select:focus {
-          background: rgba(255, 255, 255, 0.1) !important;
-          border-color: rgba(255, 255, 255, 0.3) !important;
-          box-shadow: 0 0 10px rgba(255, 255, 255, 0.15) !important;
+        /* FIX: Placeholder Text Colour */
+        .reg-input::placeholder {
+          color: #bdbdbd !important;
+          opacity: 1 !important;
+        }
+
+        /* Typed Text Colour */
+        .reg-input {
+          caret-color: #ffffff;
+        }
+
+        /* Placeholder Focus Colour */
+        .reg-input:focus::placeholder {
+          color: #e0e0e0 !important;
+        }
+
+        /* Input Focus Effect */
+        .reg-input:focus,
+        .reg-select:focus {
+          background: rgba(255, 255, 255, 0.12) !important;
+          border-color: rgba(255, 255, 255, 0.5) !important;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.2) !important;
           outline: none;
         }
 
+        /* Dropdown Styling */
         .reg-select option {
-          background: #111;
-          color: white;
+          background: #181818;
+          color: #ffffff;
         }
 
+        /* Register Button */
         .btn-register {
           background: linear-gradient(135deg, #ffffff, #d4d4d8) !important;
           border: none !important;
@@ -161,6 +196,7 @@ function Register() {
           cursor: not-allowed;
         }
 
+        /* Error Message */
         .error-alert {
           background: rgba(220, 53, 69, 0.1);
           border: 1px solid #dc3545;
@@ -171,6 +207,7 @@ function Register() {
           margin-bottom: 20px;
         }
 
+        /* Success Message */
         .success-alert {
           background: rgba(0, 255, 128, 0.1);
           border: 1px solid #00ff80;
@@ -194,16 +231,33 @@ function Register() {
       `}</style>
 
       <div className="register-container">
+
         <div className="card p-4 reg-card shadow-lg">
-          <h2 className="text-center mb-4" style={{ fontWeight: "800", color: "#ffffff", letterSpacing: "0.5px" }}>
+
+          <h2
+            className="text-center mb-4"
+            style={{
+              fontWeight: "800",
+              color: "#ffffff",
+              letterSpacing: "0.5px"
+            }}
+          >
             Event Registration
           </h2>
 
-          {errorMsg && <div className="error-alert">{errorMsg}</div>}
-          {successMsg && <div className="success-alert">{successMsg}</div>}
+          {errorMsg && (
+            <div className="error-alert">{errorMsg}</div>
+          )}
+
+          {successMsg && (
+            <div className="success-alert">{successMsg}</div>
+          )}
 
           <form onSubmit={handleSubmit}>
+
+            {/* Full Name */}
             <input
+              type="text"
               className="form-control mb-3 reg-input"
               name="name"
               placeholder="Full Name"
@@ -212,17 +266,20 @@ function Register() {
               onChange={handleChange}
             />
 
+            {/* Email Address */}
             <input
+              type="email"
               className="form-control mb-3 reg-input"
               name="email"
-              type="email"
               placeholder="Email Address"
               value={form.email}
               disabled={loading}
               onChange={handleChange}
             />
 
+            {/* College / Institution */}
             <input
+              type="text"
               className="form-control mb-3 reg-input"
               name="college"
               placeholder="College / Institution"
@@ -231,6 +288,7 @@ function Register() {
               onChange={handleChange}
             />
 
+            {/* Event Selection */}
             <select
               className="form-control mb-4 reg-select"
               name="eventId"
@@ -239,6 +297,7 @@ function Register() {
               onChange={handleChange}
             >
               <option value="">Select Event</option>
+
               {events.map((e) => (
                 <option key={e._id} value={e._id}>
                   {e.name}
@@ -246,27 +305,39 @@ function Register() {
               ))}
             </select>
 
-            <button 
-              type="submit" 
-              className="btn btn-danger btn-register w-100" 
+            {/* Register Button */}
+            <button
+              type="submit"
+              className="btn btn-danger btn-register w-100"
               disabled={loading}
             >
               {loading ? (
                 <>
-                  <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" style={{ color: "black" }}></span>
+                  <span
+                    className="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                    style={{ color: "black" }}
+                  ></span>
                   Processing Registration...
                 </>
               ) : (
                 "Register"
               )}
             </button>
+
           </form>
 
+          {/* QR Pass */}
           {qrId && (
             <div className="text-center mt-4">
-              {/* HTML Pass Container for Download */}
-              <div id="teamPass" className="pass-canvas-container text-white">
-                {/* Header */}
+
+              <div
+                id="teamPass"
+                className="pass-canvas-container text-white"
+              >
+
+                {/* Pass Header */}
                 <div
                   style={{
                     background: "linear-gradient(135deg, #1f1f23, #111113)",
@@ -284,37 +355,77 @@ function Register() {
                   BLITZMAC Symposium 2026
                 </div>
 
-                {/* Details */}
-                <div style={{ display: "flex", marginTop: "25px", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ textAlign: "left", fontSize: "16px", flex: "1", paddingRight: "15px" }}>
+                {/* Participant Details */}
+                <div
+                  style={{
+                    display: "flex",
+                    marginTop: "25px",
+                    alignItems: "center",
+                    justifyContent: "space-between"
+                  }}
+                >
+
+                  <div
+                    style={{
+                      textAlign: "left",
+                      fontSize: "16px",
+                      flex: "1",
+                      paddingRight: "15px"
+                    }}
+                  >
+
                     <p style={{ margin: "0 0 10px 0" }}>
-                      <strong style={{ color: "#a1a1aa" }}>Name:</strong> {form.name}
+                      <strong style={{ color: "#a1a1aa" }}>Name:</strong>{" "}
+                      {form.name}
                     </p>
+
                     <p style={{ margin: "0 0 10px 0" }}>
-                      <strong style={{ color: "#a1a1aa" }}>Email:</strong> {form.email}
+                      <strong style={{ color: "#a1a1aa" }}>Email:</strong>{" "}
+                      {form.email}
                     </p>
+
                     <p style={{ margin: "0 0 10px 0" }}>
-                      <strong style={{ color: "#a1a1aa" }}>College:</strong> {form.college}
+                      <strong style={{ color: "#a1a1aa" }}>College:</strong>{" "}
+                      {form.college}
                     </p>
+
                     <p style={{ margin: "0 0 10px 0" }}>
-                      <strong style={{ color: "#a1a1aa" }}>Event:</strong> {
-                        events.find((e) => e._id === form.eventId)?.name || "Selected Event"
-                      }
+                      <strong style={{ color: "#a1a1aa" }}>Event:</strong>{" "}
+                      {events.find((e) => e._id === form.eventId)?.name ||
+                        "Selected Event"}
                     </p>
+
                   </div>
 
-                  {/* QR Canvas */}
-                  <div style={{ background: "white", padding: "8px", borderRadius: "8px" }}>
+                  {/* QR Code */}
+                  <div
+                    style={{
+                      background: "white",
+                      padding: "8px",
+                      borderRadius: "8px"
+                    }}
+                  >
                     <canvas id="qrCanvas"></canvas>
                   </div>
+
                 </div>
 
-                {/* Footer */}
-                <div style={{ marginTop: "20px", textAlign: "center", fontSize: "12px", color: "#71717a", letterSpacing: "1px" }}>
+                {/* Pass Footer */}
+                <div
+                  style={{
+                    marginTop: "20px",
+                    textAlign: "center",
+                    fontSize: "12px",
+                    color: "#a1a1aa",
+                    letterSpacing: "1px"
+                  }}
+                >
                   --- SCAN QR CODE FOR FAST CHECK-IN AT VENUE ENTRY ---
                 </div>
+
               </div>
 
+              {/* Download PDF */}
               <button
                 className="btn btn-success mt-4 w-100"
                 style={{
@@ -330,15 +441,22 @@ function Register() {
               >
                 {pdfLoading ? (
                   <>
-                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" style={{ color: "white" }}></span>
+                    <span
+                      className="spinner-border spinner-border-sm me-2"
+                      role="status"
+                      aria-hidden="true"
+                      style={{ color: "white" }}
+                    ></span>
                     Generating Pass PDF...
                   </>
                 ) : (
                   "Download Pass PDF"
                 )}
               </button>
+
             </div>
           )}
+
         </div>
       </div>
     </>
