@@ -29,7 +29,7 @@ A modern and responsive Smart Event Entry System developed to simplify event reg
 
 ## 🚀 Live Demo
 
-https://smart-event-entry.vercel.app/
+https://smart-event-entry-rs4g.vercel.app/
 
 ## 🎯 Purpose
 
