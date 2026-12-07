@@ -58,6 +58,22 @@ function Login({ setIsAdmin }) {
           border-radius: 8px !important;
           transition: all 0.3s ease;
         }
+        /* Make placeholder text visible */
+.login-input::placeholder {
+    color: #bdbdbd !important;
+    opacity: 1 !important;
+}
+
+/* Typed text colour */
+.login-input {
+    color: #ffffff !important;
+    caret-color: #ffffff;
+}
+
+/* Placeholder when focused */
+.login-input:focus::placeholder {
+    color: #e0e0e0 !important;
+}
 
         .login-input:focus {
           background: rgba(255, 255, 255, 0.1) !important;
